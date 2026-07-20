@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seis bloques 3D de tuberías</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      color-scheme: light;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: clamp(14px, 2vw, 28px);
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(255,255,255,.98), transparent 35%),
+        radial-gradient(circle at 16% 20%, rgba(129,190,211,.16), transparent 28%),
+        radial-gradient(circle at 86% 78%, rgba(169,194,184,.14), transparent 30%),
+        linear-gradient(145deg, #f4f1e9 0%, #e8e5dc 55%, #dfe7e6 100%);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .pipe-grid {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 1.5vw, 22px);
+    }
+
+    .pipe-card {
+      position: relative;
+      min-height: 280px;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid rgba(41, 72, 83, .11);
+      border-radius: clamp(18px, 2vw, 30px);
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255,255,255,.9), transparent 48%),
+        linear-gradient(145deg, rgba(255,255,255,.68), rgba(222,230,229,.48));
+      box-shadow:
+        0 24px 54px rgba(34, 57, 66, .12),
+        inset 0 1px 0 rgba(255,255,255,.86);
+    }
+
+    .pipe-card::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(63,82,91,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(63,82,91,.025) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black, transparent 85%);
+    }
+
+    .pipe-card::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,.06), transparent 66%);
+    }
+
+    .pipe-scene {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      cursor: default;
+      touch-action: pan-y;
+    }
+
+    .pipe-scene:active {
+      cursor: default;
+    }
+
+    .pipe-scene canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .status {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      bottom: 10px;
+      transform: translate(-50%, 8px);
+      padding: 7px 11px;
+      border: 1px solid rgba(27,65,84,.12);
+      border-radius: 999px;
+      color: #173c50;
+      background: rgba(255,255,255,.82);
+      box-shadow: 0 10px 24px rgba(25,55,72,.1);
+      backdrop-filter: blur(10px);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .2s ease, visibility .2s ease, transform .2s ease;
+      white-space: nowrap;
+    }
+
+    .status.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 1050px) {
+      .pipe-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 650px) {
+      body {
+        padding: 12px;
+      }
+
+      .pipe-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pipe-card {
+        min-height: 270px;
+      }
+    }
+
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body.embed-mode {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    body.embed-mode .pipe-grid {
+      width: 100%;
+      height: 100%;
+      display: block;
+      margin: 0;
+    }
+
+    body.embed-mode .pipe-card {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    body.embed-mode .pipe-card::before,
+    body.embed-mode .pipe-card::after {
+      display: none;
+    }
+
+    body.embed-mode .status {
+      bottom: 8px;
+      font-size: 9px;
+    }
+
+  </style>
+</head>
+<body>
+  <main class="pipe-grid" id="pipe-grid" aria-label="Variantes tridimensionales de tuberías"></main>
+
+  <script>
+    "use strict";
+
+    const params = new URLSearchParams(window.location.search);
+    const EMBED_MODE = params.get("embed") === "1";
+    const requestedVariant = Number(params.get("variant") || 0);
+    const SELECTED_VARIANT = Number.isFinite(requestedVariant)
+      ? Math.max(0, Math.min(5, requestedVariant))
+      : 0;
+
+    if (EMBED_MODE) {
+      document.body.classList.add("embed-mode");
+    }
+
+    const TOP = 1.98;
+    const MIDDLE = .08;
+    const BOTTOM = -1.92;
+
+    function valve(side, y, scale, leakY, rotation = 0) {
+      return { side, y, scale, leakY, rotation };
+    }
+
+    const VARIANTS = [
+      {
+        valves: [
+          valve("left", TOP, .8, -.82, .25),
+          valve("right", BOTTOM, .78, .58, 1.1)
+        ]
+      },
+      {
+        valves: [
+          valve("right", MIDDLE, .84, -.38, .7)
+        ]
+      },
+      {
+        valves: [
+          valve("left", TOP, .77, .9, .3),
+          valve("left", BOTTOM, .75, -1.28, 1.35)
+        ]
+      },
+      {
+        valves: []
+      },
+      {
+        valves: [
+          valve("left", TOP, .75, .58, .18),
+          valve("right", MIDDLE, .79, -.82, .92),
+          valve("left", BOTTOM, .74, -1.28, 1.52)
+        ]
+      },
+      {
+        valves: [
+          valve("right", TOP, .76, .9, .45),
+          valve("left", MIDDLE, .8, -.38, 1.2)
+        ]
+      }
+    ];
+
+    const grid = document.getElementById("pipe-grid");
+    const variantsToRender = EMBED_MODE
+      ? [SELECTED_VARIANT]
+      : [0, 1, 2, 3, 4, 5];
+
+    variantsToRender.forEach((variantIndex) => {
+      const card = document.createElement("article");
+      card.className = "pipe-card";
+
+      const sceneElement = document.createElement("div");
+      sceneElement.className = "pipe-scene";
+      sceneElement.dataset.variant = String(variantIndex);
+
+      const status = document.createElement("div");
+      status.className = "status";
+
+      card.append(sceneElement, status);
+      grid.appendChild(card);
+      createPipeBlock(sceneElement, VARIANTS[variantIndex]);
+    });
+
+    if (EMBED_MODE) {
+      window.addEventListener(
+        "wheel",
+        (event) => {
+          event.preventDefault();
+          window.parent.scrollBy({
+            top: event.deltaY,
+            left: event.deltaX,
+            behavior: "auto"
+          });
+        },
+        { passive: false }
+      );
+    }
+
+    function createPipeBlock(container, config) {
+      const statusElement = container.parentElement.querySelector(".status");
+      const scene = new THREE.Scene();
+      scene.background = null;
+
+      const camera = new THREE.PerspectiveCamera(37, 1, .1, 90);
+      camera.position.set(0, .12, 10.8);
+      camera.lookAt(0, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance"
+      });
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.03;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xf8fdff, 0x374b55, 1.35));
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.12);
+      keyLight.position.set(4.8, 6.8, 7.6);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xa8ddf6, .95);
+      fillLight.position.set(-5.5, .8, 4.4);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.PointLight(0x4fd5ff, 1.45, 18);
+      rimLight.position.set(2.8, -1.2, 4.2);
+      scene.add(rimLight);
+
+      function metal(color, opacity = 1, roughness = .24, metalness = .78) {
+        return new THREE.MeshPhysicalMaterial({
+          color,
+          transparent: opacity < 1,
+          opacity,
+          metalness,
+          roughness,
+          clearcoat: .86,
+          clearcoatRoughness: .14,
+          depthWrite: opacity >= .72
+        });
+      }
+
+      const pipeFrontMaterial = metal(0x727b80, 1, .23, .78);
+      const pipeMiddleMaterial = metal(0x78848a, EMBED_MODE ? .76 : .57, .27, .74);
+      const pipeBackMaterial = metal(0x909da3, EMBED_MODE ? .42 : .24, .36, .68);
+      const flangeMaterial = metal(0xaab3b7, 1, .19, .84);
+      const hubMaterial = metal(0x59666c, 1, .2, .92);
+
+      const boltMaterial = new THREE.MeshStandardMaterial({
+        color: 0x394247,
+        metalness: .94,
+        roughness: .3
+      });
+
+      const redBaseMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xb42e27,
+        metalness: .55,
+        roughness: .2,
+        clearcoat: .98,
+        clearcoatRoughness: .08,
+        emissive: 0x000000,
+        emissiveIntensity: 0
+      });
+
+      const holeMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0x102932,
+        metalness: .18,
+        roughness: .72,
+        clearcoat: .12,
+        side: THREE.DoubleSide
+      });
+
+      const waterBaseMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0x38d7ff,
+        emissive: 0x074b69,
+        emissiveIntensity: .28,
+        metalness: 0,
+        roughness: .05,
+        transparent: true,
+        opacity: .9,
+        clearcoat: 1,
+        clearcoatRoughness: .02,
+        depthWrite: false
+      });
+
+      const worldGroup = new THREE.Group();
+      const backGroup = new THREE.Group();
+      const middleGroup = new THREE.Group();
+      const frontGroup = new THREE.Group();
+      const fxGroup = new THREE.Group();
+
+      backGroup.position.z = -2.7;
+      middleGroup.position.z = -1.35;
+      frontGroup.position.z = 0;
+      fxGroup.position.z = .42;
+
+      worldGroup.add(backGroup, middleGroup, frontGroup, fxGroup);
+      worldGroup.rotation.set(0, 0, 0);
+      scene.add(worldGroup);
+
+      function cylinderBetween(start, end, radius, material, parent) {
+        const direction = new THREE.Vector3().subVectors(end, start);
+        const length = direction.length();
+        const center = new THREE.Vector3().addVectors(start, end).multiplyScalar(.5);
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius, length, 36),
+          material
+        );
+
+        mesh.position.copy(center);
+        mesh.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          direction.clone().normalize()
+        );
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function tubePath(points, radius, material, parent) {
+        const curve = new THREE.CatmullRomCurve3(points, false, "centripetal", .16);
+        const mesh = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, Math.max(54, points.length * 20), radius, 20, false),
+          material
+        );
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function flange(position, axis, radius, parent) {
+        const group = new THREE.Group();
+        group.position.copy(position);
+        group.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          axis.clone().normalize()
+        );
+
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius, radius * .3, 38),
+          flangeMaterial
+        );
+        ring.castShadow = true;
+        group.add(ring);
+
+        for (let i = 0; i < 8; i += 1) {
+          const angle = (i / 8) * Math.PI * 2;
+          const bolt = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * .052, radius * .052, radius * .36, 10),
+            boltMaterial
+          );
+          bolt.position.set(
+            Math.cos(angle) * radius * .77,
+            0,
+            Math.sin(angle) * radius * .77
+          );
+          group.add(bolt);
+        }
+
+        parent.add(group);
+        return group;
+      }
+
+      function run(points, radius, material, parent, flangeIndices = []) {
+        tubePath(points, radius, material, parent);
+        flangeIndices.forEach((index) => {
+          if (index <= 0 || index >= points.length) return;
+          const axis = new THREE.Vector3()
+            .subVectors(points[index], points[index - 1])
+            .normalize();
+          flange(points[index], axis, radius * 1.45, parent);
+        });
+      }
+
+      /* Red trasera */
+      run([
+        new THREE.Vector3(-4.85, 2.8, 0),
+        new THREE.Vector3(-2.75, 2.8, 0),
+        new THREE.Vector3(-2.75, 1.62, 0),
+        new THREE.Vector3(-1.05, 1.62, 0),
+        new THREE.Vector3(-1.05, 3.15, 0)
+      ], .16, pipeBackMaterial, backGroup, [1, 2, 3]);
+
+      run([
+        new THREE.Vector3(4.85, 2.95, 0),
+        new THREE.Vector3(2.82, 2.95, 0),
+        new THREE.Vector3(2.82, 1.68, 0),
+        new THREE.Vector3(1.18, 1.68, 0),
+        new THREE.Vector3(1.18, 3.18, 0)
+      ], .16, pipeBackMaterial, backGroup, [1, 2, 3]);
+
+      run([
+        new THREE.Vector3(-4.72, -3.08, 0),
+        new THREE.Vector3(-3.15, -3.08, 0),
+        new THREE.Vector3(-3.15, -1.92, 0),
+        new THREE.Vector3(-1.58, -1.92, 0),
+        new THREE.Vector3(-1.58, -3.25, 0)
+      ], .17, pipeBackMaterial, backGroup, [1, 2, 3]);
+
+      run([
+        new THREE.Vector3(4.72, -3.08, 0),
+        new THREE.Vector3(3.18, -3.08, 0),
+        new THREE.Vector3(3.18, -1.86, 0),
+        new THREE.Vector3(1.55, -1.86, 0),
+        new THREE.Vector3(1.55, -3.28, 0)
+      ], .17, pipeBackMaterial, backGroup, [1, 2, 3]);
+
+      /* Red media */
+      run([
+        new THREE.Vector3(-4.65, 2.18, 0),
+        new THREE.Vector3(-3.72, 2.18, 0),
+        new THREE.Vector3(-3.72, .62, 0),
+        new THREE.Vector3(-2.68, .62, 0)
+      ], .22, pipeMiddleMaterial, middleGroup, [1, 2]);
+
+      run([
+        new THREE.Vector3(4.65, 2.24, 0),
+        new THREE.Vector3(3.68, 2.24, 0),
+        new THREE.Vector3(3.68, .68, 0),
+        new THREE.Vector3(2.62, .68, 0)
+      ], .22, pipeMiddleMaterial, middleGroup, [1, 2]);
+
+      run([
+        new THREE.Vector3(-4.62, -.55, 0),
+        new THREE.Vector3(-3.58, -.55, 0),
+        new THREE.Vector3(-3.58, -2.42, 0),
+        new THREE.Vector3(-2.32, -2.42, 0)
+      ], .215, pipeMiddleMaterial, middleGroup, [1, 2]);
+
+      run([
+        new THREE.Vector3(4.62, -.48, 0),
+        new THREE.Vector3(3.56, -.48, 0),
+        new THREE.Vector3(3.56, -2.38, 0),
+        new THREE.Vector3(2.3, -2.38, 0)
+      ], .215, pipeMiddleMaterial, middleGroup, [1, 2]);
+
+      /* Tuberías frontales */
+      const LEFT_X = -3.62;
+      const RIGHT_X = 3.62;
+
+      cylinderBetween(
+        new THREE.Vector3(LEFT_X, 3.12, 0),
+        new THREE.Vector3(LEFT_X, -3.18, 0),
+        .29, pipeFrontMaterial, frontGroup
+      );
+
+      cylinderBetween(
+        new THREE.Vector3(RIGHT_X, 3.12, 0),
+        new THREE.Vector3(RIGHT_X, -3.18, 0),
+        .29, pipeFrontMaterial, frontGroup
+      );
+
+      [2.08, .18, -1.72].forEach((y) => {
+        flange(new THREE.Vector3(LEFT_X, y, 0), new THREE.Vector3(0, 1, 0), .42, frontGroup);
+        flange(new THREE.Vector3(RIGHT_X, y, 0), new THREE.Vector3(0, 1, 0), .42, frontGroup);
+      });
+
+      run([
+        new THREE.Vector3(-4.85, 2.75, 0),
+        new THREE.Vector3(LEFT_X, 2.75, 0),
+        new THREE.Vector3(LEFT_X, 2.08, 0)
+      ], .29, pipeFrontMaterial, frontGroup, [1]);
+
+      run([
+        new THREE.Vector3(4.85, 2.62, 0),
+        new THREE.Vector3(RIGHT_X, 2.62, 0),
+        new THREE.Vector3(RIGHT_X, 2.08, 0)
+      ], .29, pipeFrontMaterial, frontGroup, [1]);
+
+      run([
+        new THREE.Vector3(-4.78, -2.72, 0),
+        new THREE.Vector3(LEFT_X, -2.72, 0),
+        new THREE.Vector3(LEFT_X, -1.72, 0)
+      ], .29, pipeFrontMaterial, frontGroup, [1]);
+
+      run([
+        new THREE.Vector3(4.78, -2.76, 0),
+        new THREE.Vector3(RIGHT_X, -2.76, 0),
+        new THREE.Vector3(RIGHT_X, -1.72, 0)
+      ], .29, pipeFrontMaterial, frontGroup, [1]);
+
+      const interactiveWheels = [];
+      const activeLeaks = [];
+
+      function valveWheel(position, scale = 1) {
+        const wheel = new THREE.Group();
+        const localRed = redBaseMaterial.clone();
+        wheel.position.copy(position);
+        wheel.scale.setScalar(scale);
+        wheel.userData.isValveWheel = true;
+        wheel.userData.material = localRed;
+        wheel.userData.spinning = false;
+        wheel.userData.spinStart = 0;
+        wheel.userData.spinDuration = 820;
+        wheel.userData.startRotation = 0;
+        wheel.userData.endRotation = 0;
+        wheel.userData.leak = null;
+
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(.48, .065, 18, 64), localRed);
+        rim.castShadow = true;
+        wheel.add(rim);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(.145, .145, .16, 30), localRed);
+        hub.rotation.x = Math.PI / 2;
+        hub.castShadow = true;
+        wheel.add(hub);
+
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .19, 24), hubMaterial);
+        cap.rotation.x = Math.PI / 2;
+        cap.castShadow = true;
+        wheel.add(cap);
+
+        for (let i = 0; i < 6; i += 1) {
+          const angle = (i / 6) * Math.PI * 2;
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(.42, .056, .062), localRed);
+          spoke.position.set(Math.cos(angle) * .21, Math.sin(angle) * .21, 0);
+          spoke.rotation.z = angle;
+          spoke.castShadow = true;
+          wheel.add(spoke);
+        }
+
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(.064, .064, .3, 22), hubMaterial);
+        stem.rotation.x = Math.PI / 2;
+        stem.position.copy(position);
+        stem.position.z -= .17;
+        fxGroup.add(stem);
+
+        wheel.traverse((child) => {
+          if (child.isMesh) child.userData.valveRoot = wheel;
+        });
+
+        /*
+          Área invisible de clic: facilita la interacción aunque la rueda
+          visual sea más pequeña y esté cerca del borde.
+        */
+        const hitMaterial = new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false
+        });
+
+        const hitArea = new THREE.Mesh(
+          new THREE.SphereGeometry(.78, 18, 18),
+          hitMaterial
+        );
+
+        hitArea.userData.valveRoot = wheel;
+        wheel.add(hitArea);
+
+        fxGroup.add(wheel);
+        interactiveWheels.push(wheel);
+        return wheel;
+      }
+
+      function createGlowTexture() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 128;
+        canvas.height = 128;
+        const context = canvas.getContext("2d");
+        const gradient = context.createRadialGradient(64, 64, 6, 64, 64, 64);
+        gradient.addColorStop(0, "rgba(231,252,255,.98)");
+        gradient.addColorStop(.22, "rgba(66,216,255,.88)");
+        gradient.addColorStop(.56, "rgba(16,156,219,.28)");
+        gradient.addColorStop(1, "rgba(16,156,219,0)");
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      const glowTexture = createGlowTexture();
+
+      function resetDrop(drop, leak, prefill = false) {
+        const direction = leak.direction.clone();
+        const perpendicular = new THREE.Vector3(-direction.y, direction.x, 0);
+        drop.position.copy(leak.origin);
+        drop.position.addScaledVector(perpendicular, (Math.random() - .5) * .12);
+        drop.position.addScaledVector(direction, Math.random() * .06);
+        drop.userData.velocity.copy(direction).multiplyScalar(1.75 + Math.random() * .82);
+        drop.userData.velocity.x += (Math.random() - .5) * .24;
+        drop.userData.velocity.y += (Math.random() - .5) * .18;
+        drop.userData.velocity.z += .12 + Math.random() * .18;
+        drop.userData.life = 0;
+        drop.userData.maxLife = .58 + Math.random() * .42;
+        drop.userData.baseScale = .55 + Math.random() * .78;
+        drop.scale.setScalar(drop.userData.baseScale);
+        drop.visible = true;
+
+        if (prefill) {
+          const elapsed = Math.random() * drop.userData.maxLife * .76;
+          const steps = 10;
+          const step = elapsed / steps;
+          for (let i = 0; i < steps; i += 1) {
+            drop.userData.velocity.y -= 1.55 * step;
+            drop.position.addScaledVector(drop.userData.velocity, step);
+            drop.userData.life += step;
+          }
+        }
+      }
+
+      function horizontalLeak(origin, direction, wheel) {
+        const leakGroup = new THREE.Group();
+        const normalizedDirection = direction.clone().normalize();
+
+        const hole = new THREE.Mesh(new THREE.CircleGeometry(.115, 32), holeMaterial);
+        hole.position.copy(origin);
+        hole.position.z += .02;
+        leakGroup.add(hole);
+
+        const wetRing = new THREE.Mesh(
+          new THREE.TorusGeometry(.13, .022, 14, 44),
+          metal(0x1c7896, .9, .1, .2)
+        );
+        wetRing.position.copy(origin);
+        wetRing.position.z += .04;
+        leakGroup.add(wetRing);
+
+        const jetMaterial = waterBaseMaterial.clone();
+        const jet = new THREE.Mesh(new THREE.SphereGeometry(1, 30, 18), jetMaterial);
+        jet.position.copy(origin).addScaledVector(normalizedDirection, .82);
+        jet.position.z += .07;
+        const jetLength = EMBED_MODE ? .78 : .9;
+        jet.scale.set(jetLength, .095, .105);
+        if (normalizedDirection.x < 0) jet.rotation.z = Math.PI;
+        leakGroup.add(jet);
+
+        const glowMaterial = new THREE.SpriteMaterial({
+          map: glowTexture,
+          transparent: true,
+          opacity: .72,
+          depthWrite: false
+        });
+        const glow = new THREE.Sprite(glowMaterial);
+        glow.position.copy(origin).addScaledVector(normalizedDirection, .92);
+        glow.position.z -= .06;
+        glow.scale.set(
+          EMBED_MODE ? 1.58 : 1.9,
+          EMBED_MODE ? .76 : .9,
+          1
+        );
+        leakGroup.add(glow);
+
+        const droplets = [];
+        const dropletGeometry = new THREE.SphereGeometry(.026, 8, 8);
+        const leak = {
+          group: leakGroup,
+          origin: origin.clone(),
+          direction: normalizedDirection,
+          wheel,
+          jet,
+          jetMaterial,
+          glow,
+          glowMaterial,
+          droplets,
+          flow: 1,
+          targetFlow: 1
+        };
+
+        for (let i = 0; i < 24; i += 1) {
+          const material = waterBaseMaterial.clone();
+          material.opacity = .52 + Math.random() * .26;
+          const drop = new THREE.Mesh(dropletGeometry, material);
+          drop.userData.velocity = new THREE.Vector3();
+          leakGroup.add(drop);
+          droplets.push(drop);
+          resetDrop(drop, leak, true);
+        }
+
+        wheel.userData.leak = leak;
+        fxGroup.add(leakGroup);
+        activeLeaks.push(leak);
+      }
+
+      config.valves.forEach((item) => {
+        const x = item.side === "left" ? LEFT_X : RIGHT_X;
+        /*
+          En el index el agua debe salir hacia el borde exterior,
+          nunca hacia títulos, párrafos o tarjetas.
+        */
+        const direction = item.side === "left" ? -1 : 1;
+        const embeddedScale = EMBED_MODE
+          ? item.scale * .82
+          : item.scale;
+
+        const wheel = valveWheel(
+          new THREE.Vector3(x, item.y, .43),
+          embeddedScale
+        );
+
+        wheel.rotation.z = item.rotation || 0;
+
+        horizontalLeak(
+          new THREE.Vector3(x, item.leakY, .36),
+          new THREE.Vector3(direction, 0, 0),
+          wheel
+        );
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let hoveredWheel = null;
+      let statusTimer = null;
+
+      function pointerFromEvent(event) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      function wheelFromObject(object) {
+        let current = object;
+        while (current) {
+          if (current.userData.isValveWheel) return current;
+          if (current.userData.valveRoot) return current.userData.valveRoot;
+          current = current.parent;
+        }
+        return null;
+      }
+
+      function showStatus(message) {
+        statusElement.textContent = message;
+        statusElement.classList.add("is-visible");
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => statusElement.classList.remove("is-visible"), 1100);
+      }
+
+      function toggleLeak(wheel) {
+        if (!wheel || wheel.userData.spinning) return;
+        const leak = wheel.userData.leak;
+        const shouldClose = leak ? leak.targetFlow > .5 : true;
+
+        if (leak) leak.targetFlow = shouldClose ? 0 : 1;
+        wheel.userData.spinning = true;
+        wheel.userData.spinStart = performance.now();
+        wheel.userData.startRotation = wheel.rotation.z;
+        wheel.userData.endRotation = wheel.rotation.z + (shouldClose ? 1 : -1) * Math.PI * 6;
+        showStatus(shouldClose ? "Cerrando fuga" : "Reabriendo flujo");
+      }
+
+      renderer.domElement.addEventListener("pointermove", (event) => {
+        pointerFromEvent(event);
+        raycaster.setFromCamera(pointer, camera);
+
+        const hits = raycaster.intersectObjects(
+          interactiveWheels,
+          true
+        );
+
+        const wheel = hits.length
+          ? wheelFromObject(hits[0].object)
+          : null;
+
+        if (hoveredWheel && hoveredWheel !== wheel) {
+          hoveredWheel.userData.material.emissive.setHex(0x000000);
+          hoveredWheel.userData.material.emissiveIntensity = 0;
+        }
+
+        hoveredWheel = wheel;
+
+        if (hoveredWheel) {
+          renderer.domElement.style.cursor = "pointer";
+          hoveredWheel.userData.material.emissive.setHex(0x65110c);
+          hoveredWheel.userData.material.emissiveIntensity = .28;
+        } else {
+          renderer.domElement.style.cursor = "default";
+        }
+      });
+
+      renderer.domElement.addEventListener("pointerleave", () => {
+        if (hoveredWheel) {
+          hoveredWheel.userData.material.emissive.setHex(0x000000);
+          hoveredWheel.userData.material.emissiveIntensity = 0;
+        }
+
+        hoveredWheel = null;
+        renderer.domElement.style.cursor = "default";
+      });
+
+      renderer.domElement.addEventListener("click", (event) => {
+        pointerFromEvent(event);
+        raycaster.setFromCamera(pointer, camera);
+
+        const hits = raycaster.intersectObjects(
+          interactiveWheels,
+          true
+        );
+
+        if (!hits.length) {
+          return;
+        }
+
+        toggleLeak(
+          wheelFromObject(hits[0].object)
+        );
+      });
+
+      function easeOutQuart(value) {
+        return 1 - Math.pow(1 - value, 4);
+      }
+
+      function updateLeaks(delta, now) {
+        activeLeaks.forEach((leak, leakIndex) => {
+          const speed = leak.targetFlow < leak.flow ? 2.5 : 1.7;
+          leak.flow += (leak.targetFlow - leak.flow) * Math.min(1, delta * speed);
+          if (Math.abs(leak.flow - leak.targetFlow) < .008) leak.flow = leak.targetFlow;
+          const flow = THREE.MathUtils.clamp(leak.flow, 0, 1);
+
+          leak.jet.visible = flow > .012;
+          leak.jet.scale.set(Math.max(.02, .9 * flow), .055 + .05 * flow, .065 + .05 * flow);
+          leak.jetMaterial.opacity = .14 + flow * .76;
+          leak.jet.rotation.z = Math.sin(now * .009 + leakIndex) * .024 * flow;
+
+          leak.glow.visible = flow > .018;
+          leak.glow.scale.set(.32 + flow * 1.58, .2 + flow * .72, 1);
+          leak.glowMaterial.opacity = .06 + flow * .72;
+
+          leak.droplets.forEach((drop) => {
+            if (!drop.visible) {
+              if (flow > .04 && Math.random() < flow * delta * 28) resetDrop(drop, leak, false);
+              return;
+            }
+
+            drop.userData.life += delta;
+            drop.userData.velocity.y -= 1.55 * delta;
+            drop.position.addScaledVector(drop.userData.velocity, delta);
+            const remaining = 1 - drop.userData.life / drop.userData.maxLife;
+            drop.material.opacity = THREE.MathUtils.clamp(remaining, 0, 1) * (.45 + flow * .42);
+            drop.scale.setScalar(
+              drop.userData.baseScale * (.54 + Math.max(remaining, 0) * .58)
+            );
+
+            if (drop.userData.life >= drop.userData.maxLife) {
+              if (flow > .05) resetDrop(drop, leak, false);
+              else drop.visible = false;
+            }
+          });
+        });
+      }
+
+      let previousTime = performance.now();
+      let isVisible = true;
+
+      const visibilityObserver = new IntersectionObserver((entries) => {
+        isVisible = entries[0].isIntersecting;
+      }, { rootMargin: "120px" });
+      visibilityObserver.observe(container);
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const delta = Math.min((now - previousTime) / 1000, .04);
+        previousTime = now;
+        if (!isVisible) return;
+
+        interactiveWheels.forEach((wheel, wheelIndex) => {
+          if (wheel.userData.spinning) {
+            const elapsed = now - wheel.userData.spinStart;
+            const progress = Math.min(elapsed / wheel.userData.spinDuration, 1);
+            const eased = easeOutQuart(progress);
+            wheel.rotation.z = wheel.userData.startRotation +
+              (wheel.userData.endRotation - wheel.userData.startRotation) * eased;
+            if (progress >= 1) {
+              wheel.userData.spinning = false;
+              wheel.rotation.z %= Math.PI * 2;
+            }
+          } else {
+            wheel.rotation.z += Math.sin(now * .00072 + wheelIndex) * .00014;
+          }
+        });
+
+        updateLeaks(delta, now);
+
+        worldGroup.rotation.set(0, 0, 0);
+        backGroup.position.x = 0;
+        middleGroup.position.x = 0;
+
+        renderer.render(scene, camera);
+      }
+
+      function resize() {
+        const width = Math.max(1, container.clientWidth);
+        const height = Math.max(1, container.clientHeight);
+
+        camera.aspect = width / height;
+
+        /*
+          En modo embed el iframe conserva un viewport horizontal amplio.
+          Acercamos ligeramente la cámara para que tuberías, válvulas y fugas
+          sean claramente visibles dentro de cada sección.
+        */
+        if (EMBED_MODE) {
+          if (width < 700) {
+            camera.position.z = 11.7;
+          } else if (width < 1200) {
+            camera.position.z = 10.85;
+          } else {
+            camera.position.z = 10.15;
+          }
+        } else {
+          camera.position.z = width < 390 ? 12 : 10.8;
+        }
+
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+      }
+
+      const resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(container);
+      resize();
+      requestAnimationFrame(animate);
+    }
+  </script>
+</body>
+</html>

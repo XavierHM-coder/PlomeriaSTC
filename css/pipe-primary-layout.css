@@ -1,0 +1,535 @@
+/*
+  SERNA TECHNICAL CENTER
+  PIPE-FIRST LAYOUT
+
+  The pipe models become a dedicated visual lane in every section.
+  Content keeps the same order, but is resized and moved away from valves
+  and water leaks so the interactive 3D system remains prominent.
+*/
+
+:root {
+  --pipe-lane: clamp(420px, 38vw, 760px);
+  --pipe-content: min(60vw, 1120px);
+  --pipe-edge-gap: clamp(24px, 4.2vw, 84px);
+  --pipe-panel-bg: rgba(255, 250, 240, 0.88);
+  --pipe-panel-border: rgba(7, 27, 45, 0.12);
+}
+
+/* A metallic detail visually connects the header to the plumbing theme. */
+.site-header {
+  border-bottom: 0;
+}
+
+.site-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 5px;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      #c6d1d6 0%,
+      #6f7d84 38%,
+      #263d48 53%,
+      #91a5ad 78%,
+      #d8e0e3 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.74),
+    0 5px 14px rgba(7, 27, 45, 0.16);
+}
+
+/* Every section behaves as a complete pipe-led composition. */
+.has-pipe-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 720px;
+  display: grid;
+  align-items: center;
+}
+
+.has-pipe-scene.section {
+  padding-block: clamp(92px, 8vw, 132px);
+}
+
+/*
+  Reserve a clear visual lane.
+  Left-pipe sections move content right.
+  Right-pipe sections move content left.
+*/
+.pipe-section-2 > .container,
+.pipe-section-4 > .container,
+.pipe-section-6 > .container,
+.pipe-section-8 > .container {
+  width: var(--pipe-content);
+  margin-right: var(--pipe-edge-gap);
+  margin-left: auto;
+}
+
+.pipe-section-3 > .container,
+.pipe-section-5 > .container,
+.pipe-section-7 > .container {
+  width: var(--pipe-content);
+  margin-right: auto;
+  margin-left: var(--pipe-edge-gap);
+}
+
+/* Typography is slightly more compact so pipes and copy feel proportional. */
+.has-pipe-scene:not(.hero) h2 {
+  font-size: clamp(2.7rem, 4.35vw, 4.75rem);
+  line-height: 0.94;
+}
+
+.has-pipe-scene:not(.hero) .lead {
+  max-width: 620px;
+  font-size: clamp(1rem, 1.1vw, 1.12rem);
+}
+
+.has-pipe-scene:not(.hero) p {
+  line-height: 1.68;
+}
+
+/* Text islands protect reading without hiding the surrounding model. */
+.pipe-section-2 .sticky-heading,
+.pipe-section-4 .container > .reveal:first-child,
+.pipe-section-5 .container > .reveal:first-child,
+.pipe-section-8 .faq-grid > div:first-child {
+  padding: clamp(26px, 2.6vw, 38px);
+  border: 1px solid var(--pipe-panel-border);
+  border-radius: 30px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 252, 246, 0.96),
+      rgba(247, 241, 229, 0.84)
+    );
+  box-shadow:
+    0 22px 54px rgba(7, 27, 45, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.pipe-section-3 .program-layout > div:last-child {
+  padding: clamp(26px, 2.8vw, 40px);
+  border: 1px solid rgba(153, 227, 223, 0.18);
+  border-radius: 30px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(6, 31, 48, 0.91),
+      rgba(11, 46, 73, 0.80)
+    );
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.23),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+/* WHY STC: balanced text/cards in the reduced content lane. */
+.pipe-section-2 .editorial-grid {
+  grid-template-columns: minmax(270px, 0.82fr) minmax(420px, 1.18fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+}
+
+.pipe-section-2 .sticky-heading {
+  position: relative;
+  top: auto;
+}
+
+.pipe-section-2 .editorial-card {
+  padding: 24px 26px;
+  grid-template-columns: 82px 1fr;
+  gap: 18px;
+  border-radius: 24px;
+  background: rgba(255, 252, 247, 0.95);
+  box-shadow: 0 16px 42px rgba(7, 27, 45, 0.10);
+}
+
+.pipe-section-2 .editorial-card .num {
+  font-size: 3.25rem;
+}
+
+/* PROGRAM: shorter image and denser curriculum. */
+.pipe-section-3 .program-layout {
+  grid-template-columns: minmax(340px, 0.88fr) minmax(420px, 1.12fr);
+  gap: clamp(28px, 3.6vw, 54px);
+}
+
+.pipe-section-3 .program-image {
+  min-height: 560px;
+}
+
+.pipe-section-3 .curriculum {
+  margin-top: 24px;
+}
+
+.pipe-section-3 .curriculum-item {
+  padding-block: 13px;
+}
+
+/* EXPERIENCE: 2 x 2 editorial wall so the pipe lane remains generous. */
+.pipe-section-4 .container > .reveal:first-child {
+  max-width: 760px !important;
+  margin-bottom: 30px !important;
+}
+
+.pipe-section-4 .feature-wall {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 28px;
+  background: rgba(255, 250, 240, 0.74);
+  box-shadow: 0 22px 54px rgba(7, 27, 45, 0.10);
+}
+
+.pipe-section-4 .feature {
+  min-height: 260px;
+  background: rgba(255, 252, 247, 0.88);
+}
+
+.pipe-section-4 .feature:nth-child(2) {
+  border-right: 0;
+}
+
+.pipe-section-4 .feature:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--line);
+}
+
+.pipe-section-4 .feature h3 {
+  margin-top: 18px;
+}
+
+/* ADMISSIONS: 2 x 2 cards instead of a compressed four-column line. */
+.pipe-section-5 .container > .reveal:first-child {
+  max-width: 780px !important;
+  margin-bottom: 34px !important;
+}
+
+.pipe-section-5 .process-line {
+  display: none;
+}
+
+.pipe-section-5 .process-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.pipe-section-5 .process-card {
+  min-height: 185px;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 20px;
+  align-items: center;
+  padding: 24px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: rgba(255, 252, 247, 0.93);
+  box-shadow: 0 16px 40px rgba(7, 27, 45, 0.09);
+}
+
+.pipe-section-5 .process-node {
+  width: 82px;
+  height: 82px;
+  margin: 0;
+  border-width: 6px;
+}
+
+/* TUITION: keep both cards but make them more compact. */
+.pipe-section-6 .tuition-grid {
+  gap: 22px;
+}
+
+.pipe-section-6 .tuition-card {
+  padding: clamp(30px, 3vw, 42px);
+  min-height: 470px;
+  box-shadow: 0 22px 56px rgba(7, 27, 45, 0.16);
+}
+
+.pipe-section-6 .price {
+  font-size: clamp(3.9rem, 6.4vw, 6.2rem);
+}
+
+/* SUPPORT: cards remain side by side with better reading width. */
+.pipe-section-7 .support-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.pipe-section-7 .support-card {
+  min-height: 470px;
+  padding: clamp(30px, 3vw, 42px);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.16);
+}
+
+/* FAQ: compact two-column composition. */
+.pipe-section-8 .faq-grid {
+  grid-template-columns: minmax(370px, 1.05fr) minmax(340px, 0.95fr);
+  gap: 28px;
+  align-items: stretch;
+}
+
+.pipe-section-8 .contact-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: 0 24px 60px rgba(7, 27, 45, 0.20);
+}
+
+/* HERO: pipes frame the visual area and the coin stays readable. */
+.hero {
+  min-height: 760px;
+}
+
+.hero-grid {
+  min-height: 760px;
+  grid-template-columns: minmax(0, 1.04fr) minmax(420px, 0.96fr);
+  gap: 26px;
+}
+
+.hero h1 {
+  font-size: clamp(4.25rem, 7.35vw, 7.85rem);
+}
+
+.hero-copy > p {
+  max-width: 580px;
+}
+
+.hero-photo {
+  inset: 11% -7% 9% 22%;
+  opacity: 0.86;
+}
+
+.stc-coin-embed {
+  width: clamp(300px, 30vw, 500px) !important;
+  left: 53% !important;
+}
+
+.hero-label {
+  left: 3%;
+  bottom: 48px;
+}
+
+/* The pipe lane itself is now more visible and less faded. */
+.section-pipe {
+  width: var(--pipe-lane);
+  opacity: 0.97;
+  filter:
+    drop-shadow(0 28px 38px rgba(7, 27, 45, 0.19))
+    saturate(1.10)
+    contrast(1.06);
+}
+
+.section-pipe--small {
+  width: clamp(380px, 34vw, 650px);
+}
+
+.section-pipe--medium {
+  width: var(--pipe-lane);
+}
+
+.section-pipe--large {
+  width: clamp(470px, 42vw, 820px);
+}
+
+.section-pipe--hero {
+  width: clamp(520px, 48vw, 920px);
+  opacity: 0.91;
+}
+
+/* The fade only occupies the final edge near content. */
+.section-pipe--left {
+  -webkit-mask-image:
+    linear-gradient(
+      to right,
+      #000 0%,
+      #000 72%,
+      rgba(0, 0, 0, 0.92) 82%,
+      rgba(0, 0, 0, 0.42) 94%,
+      transparent 100%
+    );
+  mask-image:
+    linear-gradient(
+      to right,
+      #000 0%,
+      #000 72%,
+      rgba(0, 0, 0, 0.92) 82%,
+      rgba(0, 0, 0, 0.42) 94%,
+      transparent 100%
+    );
+}
+
+.section-pipe--right {
+  -webkit-mask-image:
+    linear-gradient(
+      to left,
+      #000 0%,
+      #000 72%,
+      rgba(0, 0, 0, 0.92) 82%,
+      rgba(0, 0, 0, 0.42) 94%,
+      transparent 100%
+    );
+  mask-image:
+    linear-gradient(
+      to left,
+      #000 0%,
+      #000 72%,
+      rgba(0, 0, 0, 0.92) 82%,
+      rgba(0, 0, 0, 0.42) 94%,
+      transparent 100%
+    );
+}
+
+.section-pipe--left iframe {
+  left: -4vw;
+}
+
+.section-pipe--right iframe {
+  right: -4vw;
+}
+
+/* Dark sections keep the model bright and metallic. */
+.section-navy .section-pipe,
+.section-blue .section-pipe {
+  opacity: 0.94;
+  filter:
+    drop-shadow(0 32px 48px rgba(0, 0, 0, 0.28))
+    brightness(1.20)
+    saturate(0.86)
+    contrast(1.08);
+}
+
+/* Subtle industrial seams between sections. */
+.has-pipe-scene:not(.hero)::after {
+  content: "";
+  position: absolute;
+  z-index: 24;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(210, 220, 224, 0.82),
+      rgba(83, 101, 110, 0.82) 42%,
+      rgba(25, 48, 60, 0.82) 56%,
+      rgba(166, 185, 191, 0.72)
+    );
+  box-shadow: 0 -4px 14px rgba(7, 27, 45, 0.08);
+}
+
+/* Medium desktop: pipe lane remains primary, content stacks where needed. */
+@media (max-width: 1280px) {
+  :root {
+    --pipe-lane: clamp(350px, 34vw, 520px);
+    --pipe-content: min(66vw, 850px);
+    --pipe-edge-gap: clamp(20px, 3vw, 46px);
+  }
+
+  .pipe-section-2 .editorial-grid,
+  .pipe-section-3 .program-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pipe-section-3 .program-image {
+    min-height: 470px;
+  }
+
+  .pipe-section-6 .tuition-grid,
+  .pipe-section-7 .support-grid,
+  .pipe-section-8 .faq-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pipe-section-6 .tuition-card,
+  .pipe-section-7 .support-card {
+    min-height: auto;
+  }
+}
+
+/* Tablet: pipes become an edge canvas behind a full-width content column. */
+@media (max-width: 900px) {
+  :root {
+    --pipe-lane: 54vw;
+    --pipe-content: min(100% - 34px, 760px);
+    --pipe-edge-gap: 17px;
+  }
+
+  .has-pipe-scene {
+    min-height: auto;
+  }
+
+  .pipe-section-2 > .container,
+  .pipe-section-4 > .container,
+  .pipe-section-6 > .container,
+  .pipe-section-8 > .container,
+  .pipe-section-3 > .container,
+  .pipe-section-5 > .container,
+  .pipe-section-7 > .container {
+    width: var(--pipe-content);
+    margin-inline: auto;
+  }
+
+  .section-pipe {
+    width: 58vw;
+    opacity: 0.70;
+  }
+
+  .section-pipe--large,
+  .section-pipe--hero {
+    width: 64vw;
+  }
+
+  .pipe-section-2 .editorial-grid,
+  .pipe-section-3 .program-layout,
+  .pipe-section-6 .tuition-grid,
+  .pipe-section-7 .support-grid,
+  .pipe-section-8 .faq-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pipe-section-4 .feature-wall,
+  .pipe-section-5 .process-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pipe-section-4 .feature {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero-grid {
+    display: block;
+    min-height: auto;
+  }
+
+  .stc-coin-embed {
+    left: auto !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .section-pipe {
+    width: 72vw;
+    opacity: 0.54;
+  }
+
+  .section-pipe iframe {
+    width: 155vw;
+  }
+
+  .pipe-section-5 .process-card {
+    grid-template-columns: 74px 1fr;
+    padding: 20px;
+  }
+
+  .pipe-section-5 .process-node {
+    width: 66px;
+    height: 66px;
+  }
+}

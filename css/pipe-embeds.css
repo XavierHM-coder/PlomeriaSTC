@@ -1,0 +1,346 @@
+/*
+  TUBERÍAS 3D — PROPORCIÓN Y POSICIÓN FINAL
+
+  Objetivos de esta versión:
+  - Las tuberías siguen siendo visibles e interactivas.
+  - El modelo ocupa menos espacio horizontal.
+  - Las ruedas quedan cerca del borde.
+  - El agua fluye hacia afuera de la página, no hacia el texto.
+  - Textos, tarjetas, botones e imágenes permanecen encima.
+*/
+
+.has-pipe-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.has-pipe-scene > .container {
+  position: relative;
+  z-index: 20;
+}
+
+/*
+  La escena se recorta en una franja lateral más estrecha.
+  El iframe conserva un viewport amplio para que Three.js no recorte el modelo.
+*/
+.section-pipe {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+
+  width: clamp(340px, 31vw, 590px);
+  height: 100%;
+
+  overflow: hidden;
+  opacity: .91;
+
+  filter:
+    drop-shadow(0 22px 30px rgba(7, 27, 45, .16))
+    saturate(1.05)
+    contrast(1.04);
+
+  pointer-events: auto;
+}
+
+.section-pipe iframe {
+  position: absolute;
+  top: 0;
+
+  display: block;
+
+  width: 100vw;
+  max-width: none;
+  height: 100%;
+
+  border: 0;
+  background: transparent;
+}
+
+/*
+  Desplazamos la escena completa hacia el borde.
+  Esto mantiene válvulas y chorros lejos de la zona de lectura.
+*/
+.section-pipe--left {
+  left: 0;
+
+  -webkit-mask-image:
+    linear-gradient(
+      to right,
+      #000 0%,
+      #000 68%,
+      rgba(0, 0, 0, .74) 82%,
+      rgba(0, 0, 0, .20) 94%,
+      transparent 100%
+    );
+
+  mask-image:
+    linear-gradient(
+      to right,
+      #000 0%,
+      #000 68%,
+      rgba(0, 0, 0, .74) 82%,
+      rgba(0, 0, 0, .20) 94%,
+      transparent 100%
+    );
+}
+
+.section-pipe--left iframe {
+  left: -8vw;
+}
+
+.section-pipe--right {
+  right: 0;
+
+  -webkit-mask-image:
+    linear-gradient(
+      to left,
+      #000 0%,
+      #000 68%,
+      rgba(0, 0, 0, .74) 82%,
+      rgba(0, 0, 0, .20) 94%,
+      transparent 100%
+    );
+
+  mask-image:
+    linear-gradient(
+      to left,
+      #000 0%,
+      #000 68%,
+      rgba(0, 0, 0, .74) 82%,
+      rgba(0, 0, 0, .20) 94%,
+      transparent 100%
+    );
+}
+
+.section-pipe--right iframe {
+  right: -8vw;
+}
+
+/* Variaciones verticales sin alterar el tamaño de la zona interactiva. */
+.section-pipe--upper iframe {
+  top: -5%;
+  height: 108%;
+}
+
+.section-pipe--middle iframe {
+  top: -1%;
+  height: 103%;
+}
+
+.section-pipe--lower iframe {
+  top: 2%;
+  height: 105%;
+}
+
+/* Variantes de tamaño más contenidas. */
+.section-pipe--small {
+  width: clamp(300px, 27vw, 500px);
+}
+
+.section-pipe--medium {
+  width: clamp(340px, 31vw, 590px);
+}
+
+.section-pipe--large {
+  width: clamp(380px, 35vw, 660px);
+}
+
+.section-pipe--hero {
+  width: clamp(370px, 34vw, 650px);
+  opacity: .80;
+}
+
+/* Fondos oscuros: suficiente contraste sin agrandar el modelo. */
+.section-navy .section-pipe,
+.section-blue .section-pipe {
+  opacity: .86;
+
+  filter:
+    drop-shadow(0 26px 38px rgba(0, 0, 0, .25))
+    brightness(1.15)
+    saturate(.84)
+    contrast(1.04);
+}
+
+/*
+  Variaciones leves para que las ocho secciones no se vean repetidas.
+  Se evita escalar demasiado la escena.
+*/
+.pipe-section-2 .section-pipe { transform: rotate(-.45deg); }
+.pipe-section-3 .section-pipe { transform: rotate(.45deg); }
+.pipe-section-4 .section-pipe { transform: rotate(-.3deg); }
+.pipe-section-5 .section-pipe { transform: rotate(.38deg); }
+.pipe-section-6 .section-pipe { transform: rotate(-.48deg); }
+.pipe-section-7 .section-pipe { transform: rotate(.42deg); }
+.pipe-section-8 .section-pipe { transform: rotate(-.28deg); }
+
+/* El contenido real conserva prioridad visual y de lectura. */
+.has-pipe-scene .editorial-card,
+.has-pipe-scene .feature,
+.has-pipe-scene .process-card,
+.has-pipe-scene .tuition-card,
+.has-pipe-scene .support-card,
+.has-pipe-scene .faq-item,
+.has-pipe-scene .contact-panel,
+.has-pipe-scene .curriculum-item,
+.has-pipe-scene .program-image,
+.has-pipe-scene .hero-copy,
+.has-pipe-scene .hero-visual,
+.has-pipe-scene .sticky-heading,
+.has-pipe-scene .editorial-cards,
+.has-pipe-scene .program-layout > *,
+.has-pipe-scene .feature-wall,
+.has-pipe-scene .process,
+.has-pipe-scene .tuition-grid,
+.has-pipe-scene .support-grid,
+.has-pipe-scene .faq-grid {
+  position: relative;
+  z-index: 22;
+}
+
+/*
+  Protección local del texto.
+  El velo empieza directamente detrás de la lectura y no cubre toda la sección.
+*/
+.has-pipe-scene .sticky-heading::before,
+.has-pipe-scene .hero-copy::before,
+.has-pipe-scene .program-layout > div:last-child::before,
+.has-pipe-scene .faq-grid > div:first-child::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -24px -34px;
+  border-radius: 30px;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(249, 245, 236, .98) 0%,
+      rgba(249, 245, 236, .88) 55%,
+      rgba(249, 245, 236, .22) 82%,
+      transparent 100%
+    );
+}
+
+.section-navy.has-pipe-scene .program-layout > div:last-child::before,
+.section-blue.has-pipe-scene .sticky-heading::before {
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(7, 43, 64, .94) 0%,
+      rgba(7, 43, 64, .80) 56%,
+      rgba(7, 43, 64, .18) 82%,
+      transparent 100%
+    );
+}
+
+.has-pipe-scene .editorial-card,
+.has-pipe-scene .feature,
+.has-pipe-scene .process-card,
+.has-pipe-scene .tuition-card,
+.has-pipe-scene .support-card,
+.has-pipe-scene .contact-panel {
+  isolation: isolate;
+}
+
+/* Tableta */
+@media (max-width: 1100px) {
+  .section-pipe {
+    width: 36vw;
+    min-width: 330px;
+    opacity: .84;
+  }
+
+  .section-pipe--small {
+    width: 31vw;
+  }
+
+  .section-pipe--large {
+    width: 40vw;
+  }
+
+  .section-pipe--hero {
+    width: 39vw;
+    opacity: .72;
+  }
+
+  .section-pipe--left iframe {
+    left: -11vw;
+  }
+
+  .section-pipe--right iframe {
+    right: -11vw;
+  }
+}
+
+/* Móvil */
+@media (max-width: 820px) {
+  .section-pipe {
+    width: 58vw;
+    min-width: 0;
+    opacity: .67;
+  }
+
+  .section-pipe iframe {
+    width: 135vw;
+  }
+
+  .section-pipe--left iframe {
+    left: -19vw;
+  }
+
+  .section-pipe--right iframe {
+    right: -19vw;
+  }
+
+  .section-pipe--hero {
+    width: 60vw;
+    opacity: .54;
+  }
+
+  .section-navy .section-pipe,
+  .section-blue .section-pipe {
+    opacity: .64;
+  }
+
+  .section-pipe--left {
+    -webkit-mask-image:
+      linear-gradient(to right, #000 0%, #000 58%, rgba(0,0,0,.55) 78%, transparent 100%);
+    mask-image:
+      linear-gradient(to right, #000 0%, #000 58%, rgba(0,0,0,.55) 78%, transparent 100%);
+  }
+
+  .section-pipe--right {
+    -webkit-mask-image:
+      linear-gradient(to left, #000 0%, #000 58%, rgba(0,0,0,.55) 78%, transparent 100%);
+    mask-image:
+      linear-gradient(to left, #000 0%, #000 58%, rgba(0,0,0,.55) 78%, transparent 100%);
+  }
+}
+
+@media (max-width: 520px) {
+  .section-pipe {
+    width: 66vw;
+    opacity: .52;
+  }
+
+  .section-pipe iframe {
+    width: 155vw;
+  }
+
+  .section-pipe--left iframe {
+    left: -28vw;
+  }
+
+  .section-pipe--right iframe {
+    right: -28vw;
+  }
+
+  .section-pipe--hero {
+    width: 68vw;
+    opacity: .44;
+  }
+}
